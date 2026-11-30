@@ -1,50 +1,35 @@
+import os
+
 from fastapi import FastAPI
+from sqlalchemy import create_engine, text
+from sqlalchemy.exc import SQLAlchemyError
 
-app = FastAPI(title="Docker Book Library")
+app = FastAPI()
 
+DATABASE_URL = os.getenv("DATABASE_URL")
 
-books = [
-    {"id": 1, "title": "Atomic Habits", "author": "James Clear"},
-    {"id": 2, "title": "The Alchemist", "author": "Paulo Coelho"},
-]
+engine = create_engine(DATABASE_URL)
 
 
 @app.get("/")
 def home():
-    return {"message": "Book Library API - Docker Cache Experiment"}
+    return {"message": "Book Library API is running inside Docker"}
 
 
-@app.get("/books")
-def get_books():
-    return books
+@app.get("/db-check")
+def db_check():
+    try:
+        with engine.connect() as connection:
+            result = connection.execute(text("SELECT 1"))
+            value = result.scalar()
 
+        return {
+            "database": "connected",
+            "result": value
+        }
 
-@app.get("/books/{book_id}")
-def get_book(book_id: int):
-    for book in books:
-        if book["id"] == book_id:
-            return book
-
-    return {"message": "Book not found"}
-
-
-@app.post("/books")
-def add_book(book: dict):
-    new_book = {
-        "id": len(books) + 1,
-        "title": book["title"],
-        "author": book["author"]
-    }
-
-    books.append(new_book)
-    return new_book
-
-
-@app.delete("/books/{book_id}")
-def delete_book(book_id: int):
-    for book in books:
-        if book["id"] == book_id:
-            books.remove(book)
-            return {"message": "Book deleted successfully"}
-
-    return {"message": "Book not found"}
+    except SQLAlchemyError as error:
+        return {
+            "database": "connection_failed",
+            "error": str(error)
+        }
