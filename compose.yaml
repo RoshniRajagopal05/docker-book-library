@@ -1,0 +1,26 @@
+
+services:
+  api:
+    build: .
+    container_name: book-library
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg://library_user:library_password@db:5432/book_library
+    depends_on:
+      - db
+
+  db:
+    image: postgres:16
+    container_name: book-library-db
+    environment:
+      POSTGRES_USER: library_user
+      POSTGRES_PASSWORD: library_password
+      POSTGRES_DB: book_library
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
